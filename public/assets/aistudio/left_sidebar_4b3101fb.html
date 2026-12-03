@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เมนูด้านซ้าย - Teacher KMS</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ Prompt และ Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลดไอคอน Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Sarabun', 'sans-serif'],
+                        body: ['Sarabun', 'sans-serif']
+                    },
+                    colors: {
+                        kmsPurple: { 
+                            50: '#FAF6FB', 100: '#F4ECF7', 200: '#E7D8EF', 300: '#D5B9E1', 
+                            400: '#B98CCA', 500: '#9A5DAE', 600: '#814297', 700: '#742B90', 
+                            800: '#5B2072', 900: '#431853', 950: '#2A0F35' 
+                        },
+                        kmsGold: { 300: '#FDE68A', 400: '#FBBF24', 500: '#F59E0B' }
+                    },
+                    boxShadow: {
+                        'kms-card': '0 4px 20px -2px rgba(116, 43, 144, 0.08)',
+                        '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { 
+            background: #FAF6FB; 
+            color: #1E293B; 
+        }
+        .section-header-gradient { 
+            background: linear-gradient(90deg, #742B90 0%, #8D4AA2 70%, #A56AB7 100%); 
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen p-6 flex justify-center sm:justify-start">
+
+    <!-- LEFT SIDEBAR CONTAINER -->
+    <aside class="w-full max-w-[320px] space-y-4">
+        
+        <!-- กล่องเมนูหลัก 5 หมวดหมู่ -->
+        <div class="bg-white rounded-2xl shadow-kms-card border-[1.5px] border-kmsPurple-400 overflow-hidden">
+            <!-- ส่วนหัว (Header) -->
+            <div class="section-header-gradient px-4 py-3 min-h-[52px] text-white flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-base sm:text-lg">
+                    <i data-lucide="list" class="w-5 h-5 text-kmsGold-300"></i>
+                    <span>เมนูหลัก</span>
+                </div>
+                <button type="button" onclick="selectMenu('home')" title="กลับหน้าแรก" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/30 text-white transition cursor-pointer">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                </button>
+            </div>
+            
+            <!-- รายการหมวดหมู่และเมนูย่อย -->
+            <div class="p-2.5 space-y-2.5 bg-kmsPurple-50/80">
+                <div id="sidebarMenuList" class="space-y-2.5"></div>
+            </div>
+        </div>
+
+        <!-- การ์ดคลังข้อมูล Teacher KMS (Google Drive) -->
+        <div class="bg-gradient-to-br from-kmsPurple-800 to-kmsPurple-950 rounded-2xl p-4 text-white shadow-md border border-purple-500/30">
+            <div class="flex items-center gap-2 text-kmsGold-300 font-bold text-sm">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>คลังข้อมูล Teacher KMS</span>
+            </div>
+            <p class="text-xs text-purple-200 mt-1 leading-relaxed font-body">
+                เข้าถึงแผนการสอน ผลงานนักเรียน สื่อการเรียนรู้ และเอกสารใน Google Drive
+            </p>
+            <a href="https://drive.google.com/drive/folders/1JzU4mtcXEM2ZDHTSdqS8wbbej-Ce7Mbs" target="_blank" rel="noopener noreferrer" class="mt-3 w-full py-2.5 px-3 bg-kmsGold-400 hover:bg-kmsGold-500 text-kmsPurple-950 font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5">
+                <i data-lucide="folder-open" class="w-4 h-4"></i> 
+                <span>เปิดโฟลเดอร์ Google Drive</span>
+            </a>
+        </div>
+
+    </aside>
+
+    <script>
+        // เก็บสถานะเมนูที่เลือกอยู่ในปัจจุบัน (ค่าเริ่มต้น: รายงานการใช้หลักสูตร)
+        let currentTopicId = 'curriculum';
+        // เก็บสถานะการพับ/ขยายของแต่ละหมวดหมู่
+        const collapsedGroups = {};
+
+        // ข้อมูลโครงสร้างเมนูหลักทั้ง 5 หมวดหมู่
+        const SIDEBAR_GROUPS = [
+            {
+                id: 'cat_1',
+                title: 'หมวดที่ 1 การจัดการเรียนรู้',
+                icon: 'book-open',
+                items: [
+                    { id: 'curriculum', icon: '📘', title: 'รายงานการใช้หลักสูตร', count: 2 },
+                    { id: 'lesson_plan', icon: '📚', title: 'แผนการจัดการเรียนรู้', count: 12 },
+                    { id: 'media', icon: '🎓', title: 'สื่อและนวัตกรรม', count: 5 },
+                    { id: 'supervision', icon: '👩‍🏫', title: 'การนิเทศสอน', count: 3 },
+                    { id: 'research', icon: '🔬', title: 'วิจัยในชั้นเรียน', count: 1 }
+                ]
+            },
+            {
+                id: 'cat_2',
+                title: 'หมวดที่ 2 การพัฒนาผู้เรียน',
+                icon: 'users',
+                items: [
+                    { id: 'competency', icon: '🌱', title: 'กิจกรรมเสริมสร้างสมรรถนะ', count: 4 },
+                    { id: 'characteristics', icon: '⭐', title: 'คุณลักษณะอันพึงประสงค์', count: 3 },
+                    { id: 'achievement', icon: '🏆', title: 'ผลงานนักเรียน', count: 8 },
+                    { id: 'student_care', icon: '🤝', title: 'ระบบดูแลช่วยเหลือนักเรียน', count: 6 }
+                ]
+            },
+            {
+                id: 'cat_3',
+                title: 'หมวดที่ 3 การพัฒนาวิชาชีพครู',
+                icon: 'award',
+                items: [
+                    { id: 'plc', icon: '🧩', title: 'PLC (ชุมชนแห่งการเรียนรู้)', count: 4 },
+                    { id: 'self_dev', icon: '🎯', title: 'อบรม/สัมมนา/ศึกษาดูงาน', count: 7 }
+                ]
+            },
+            {
+                id: 'cat_4',
+                title: 'หมวดที่ 4 การประเมินและรายงานผล',
+                icon: 'bar-chart-3',
+                items: [
+                    { id: 'tsar', icon: '📊', title: 'T-SAR (รายงานการประเมินตนเอง)', count: 1 },
+                    { id: 'performance_report', icon: '📑', title: 'รายงานผลการปฏิบัติงานและพัฒนาผู้เรียน', count: 2 }
+                ]
+            },
+            {
+                id: 'cat_5',
+                title: 'หมวดที่ 5 ข้อตกลงในการพัฒนางาน',
+                icon: 'file-check-2',
+                items: [
+                    { id: 'pa', icon: '📋', title: 'PA (ข้อตกลงการพัฒนางาน)', count: 2 }
+                ]
+            }
+        ];
+
+        // ฟังก์ชันพับ/ขยายหมวดหมู่ (Accordion)
+        function toggleSidebarGroup(groupId) {
+            collapsedGroups[groupId] = !collapsedGroups[groupId];
+            renderSidebarMenu();
+        }
+
+        // ฟังก์ชันเลือกเมนูย่อยและอัปเดตสถานะ Active
+        function selectMenu(id) {
+            currentTopicId = id;
+            renderSidebarMenu();
+        }
+
+        // ฟังก์ชันสร้าง HTML ของเมนูด้านซ้าย
+        function renderSidebarMenu() {
+            const container = document.getElementById('sidebarMenuList');
+            if (!container) return;
+
+            container.innerHTML = SIDEBAR_GROUPS.map(group => {
+                // คำนวณยอดรวมรายการทั้งหมดในหมวดหมู่
+                const groupTotal = group.items.reduce((acc, item) => acc + item.count, 0);
+                // ตรวจสอบว่ามีเมนูย่อยในหมวดนี้ถูกเลือกอยู่หรือไม่
+                const hasActiveChild = group.items.some(item => item.id === currentTopicId);
+                const isCollapsed = !!collapsedGroups[group.id];
+                
+                return `
+                    <div class="rounded-xl border ${hasActiveChild ? 'border-kmsPurple-400 bg-kmsPurple-100' : 'border-kmsPurple-300 bg-kmsPurple-100/75'} overflow-hidden shadow-2xs transition-colors">
+                        <!-- หัวข้อหมวดหมู่หลัก -->
+                        <button type="button" onclick="toggleSidebarGroup('${group.id}')" class="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left transition cursor-pointer ${hasActiveChild ? 'bg-kmsPurple-600 text-white' : 'bg-kmsPurple-500 hover:bg-kmsPurple-600 text-white'}">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <i data-lucide="${group.icon}" class="w-4 h-4 text-kmsGold-300 shrink-0"></i>
+                                <span class="text-[13px] sm:text-sm font-bold leading-tight">${group.title}</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="rounded-full bg-white/95 border border-kmsPurple-300 px-1.5 py-0.5 text-[11px] font-bold text-kmsPurple-900">${groupTotal}</span>
+                                <i data-lucide="chevron-down" class="w-4 h-4 text-kmsGold-300 transition-transform duration-200" style="transform: ${isCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)'}"></i>
+                            </div>
+                        </button>
+                        
+                        <!-- รายการเมนูย่อยภายในหมวดหมู่ -->
+                        <div class="${isCollapsed ? 'hidden' : 'block'} p-1.5 space-y-1 bg-kmsPurple-100/85 border-t border-kmsPurple-300">
+                            ${group.items.map(t => {
+                                const active = currentTopicId === t.id;
+                                return `
+                                    <button type="button" onclick="selectMenu('${t.id}')" class="flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-all cursor-pointer ${active ? 'border-kmsPurple-400 bg-kmsPurple-600 text-white shadow-sm font-bold' : 'border-kmsPurple-300 bg-kmsPurple-200/85 text-kmsPurple-950 hover:border-kmsPurple-400 hover:bg-kmsPurple-300/75'}">
+                                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-sm ${active ? 'bg-white/20' : 'bg-white/85 border border-kmsPurple-300/60'}">${t.icon}</span>
+                                        <span class="min-w-0 flex-1 text-xs sm:text-[13px] leading-tight ${active ? 'font-bold' : 'font-semibold'}">${t.title}</span>
+                                        <span class="shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold ${active ? 'bg-kmsGold-400 text-kmsPurple-950' : 'bg-kmsPurple-500 text-white'}">${t.count}</span>
+                                    </button>`;
+                            }).join('')}
+                        </div>
+                    </div>`;
+            }).join('');
+            
+            // เรียกสร้างไอคอน Lucide ใหม่ทุกครั้งที่มีการอัปเดต DOM
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', renderSidebarMenu);
+    </script>
+</body>
+</html>
