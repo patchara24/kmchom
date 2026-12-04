@@ -7,7 +7,7 @@ import {
   validateKmTopic,
 } from '../utils/kmLogic';
 import { AppActions, escapeHtml, readFileAsDataUrl, safeUrl } from './dom';
-import { iconSvg } from './icons';
+import { getCategoryIcon, getTopicIcon, iconSvg } from './icons';
 
 export function mountTopicDetailView(
   container: HTMLElement,
@@ -18,10 +18,12 @@ export function mountTopicDetailView(
   const readOnly = actions.isReadOnlyMode();
   const isAppsScriptConnected = Boolean(state.sync.appsScriptUrl.trim());
   let creatingDoc = false;
+  const topicIcon = getTopicIcon(topic.id, topic.menuTitle);
+  const categoryIcon = getCategoryIcon(topic.domainId);
 
   const evidenceBodyHtml =
     topic.evidenceRows.length === 0
-      ? `<div class="p-8 text-center text-sm text-zinc-500">
+      ? `<div class="p-8 text-center text-sm text-[#6B4A7A]">
           ${
             readOnly
               ? 'ยังไม่มีรายการหลักฐานในหมวดนี้'
@@ -31,7 +33,7 @@ export function mountTopicDetailView(
       : `<div class="overflow-x-auto">
           <table class="w-full text-left text-sm">
             <thead>
-              <tr class="border-b border-zinc-200 bg-zinc-50 text-xs font-semibold text-zinc-700">
+              <tr class="border-b border-[#D5B9E1] bg-[#F4ECF7]/75 text-xs font-bold text-[#431853]">
                 <th class="w-14 px-5 py-3 text-center">ลำดับ</th>
                 <th class="px-4 py-3">รายการหลักฐาน / เอกสาร</th>
                 <th class="px-4 py-3">ประเภท</th>
@@ -40,19 +42,19 @@ export function mountTopicDetailView(
                 <th class="px-5 py-3 text-right">เชื่อมโยงเอกสาร</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-zinc-100">
+            <tbody class="divide-y divide-[#E7D8EF]">
               ${topic.evidenceRows
                 .map((ev, index) => {
                   const href = safeUrl(ev.linkUrl);
-                  return `<tr class="hover:bg-zinc-50">
-                    <td class="px-5 py-3.5 text-center font-mono text-xs text-zinc-500 tabular-nums">${index + 1}</td>
+                  return `<tr class="transition-colors hover:bg-[#FAF6FB]">
+                    <td class="px-5 py-3.5 text-center font-mono text-xs text-[#6B4A7A] tabular-nums">${index + 1}</td>
                     <td class="px-4 py-3.5">
                       <div class="font-semibold text-black">${escapeHtml(ev.title)}</div>
                       ${ev.note ? `<div class="mt-0.5 text-xs text-zinc-500">${escapeHtml(ev.note)}</div>` : ''}
                     </td>
-                    <td class="px-4 py-3.5 text-xs font-medium text-zinc-700">${escapeHtml(ev.fileType)}</td>
+                    <td class="px-4 py-3.5 text-xs font-medium text-[#431853]">${escapeHtml(ev.fileType)}</td>
                     <td class="px-4 py-3.5 font-mono text-xs text-zinc-600 tabular-nums">${escapeHtml(ev.recordedDate)}</td>
-                    <td class="px-4 py-3.5 text-xs font-medium text-black">${escapeHtml(ev.status)}</td>
+                    <td class="px-4 py-3.5 text-xs font-semibold text-[#431853]">${escapeHtml(ev.status)}</td>
                     <td class="px-5 py-3.5 text-right">
                       ${
                         href
@@ -72,7 +74,7 @@ export function mountTopicDetailView(
 
   const attachmentsHtml =
     topic.attachments.length === 0
-      ? `<div class="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center text-xs text-zinc-500">
+      ? `<div class="rounded-lg border border-dashed border-[#B98CCA]/70 bg-[#FAF6FB] p-6 text-center text-xs text-[#6B4A7A]">
           ยังไม่มีภาพหลักฐาน ไฟล์ PDF หรือลิงก์ Canva ในหมวดนี้
         </div>`
       : `<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,17 +103,17 @@ export function mountTopicDetailView(
                           </button>
                         </div>
                       </div>`
-                    : `<div class="flex aspect-[4/3] flex-col items-center justify-center bg-[#F7F1FA] p-4 text-center">
+                    : `<div class="flex aspect-[4/3] flex-col items-center justify-center bg-[#F4ECF7]/75 p-4 text-center">
                         ${iconSvg('file-text', 'h-10 w-10 text-[#742B90]')}
-                        <span class="mt-2 text-xs font-semibold text-black">${escapeHtml(att.name)}</span>
+                        <span class="mt-2 text-xs font-semibold text-[#431853]">${escapeHtml(att.name)}</span>
                         <a href="${escapeHtml(imgUrl)}" target="_blank" rel="noopener noreferrer" class="mt-2 text-xs font-semibold text-[#742B90] hover:underline">เปิดไฟล์ PDF</a>
                       </div>`;
 
-              return `<div class="overflow-hidden rounded-lg border border-zinc-200 bg-white">
+              return `<div class="overflow-hidden rounded-lg border border-[#D5B9E1] bg-white">
                 ${previewHtml}
                 <div class="flex items-start justify-between gap-2 p-3">
                   <div class="min-w-0">
-                    <div class="truncate text-xs font-bold text-black">${escapeHtml(att.name)}</div>
+                    <div class="truncate text-xs font-bold text-[#2A0F35]">${escapeHtml(att.name)}</div>
                     <div class="mt-0.5 line-clamp-2 text-[11px] text-zinc-600">${escapeHtml(att.caption || att.uploadedAt)}</div>
                   </div>
                   ${
@@ -129,11 +131,11 @@ export function mountTopicDetailView(
 
   const metricsHtml =
     topic.studentMetrics.length > 0
-      ? `<div class="mt-4 grid gap-4 sm:grid-cols-3">
+      ? `<div class="grid gap-4 sm:grid-cols-3">
           ${topic.studentMetrics
             .map(
-              (m) => `<div class="rounded-lg border border-zinc-200 bg-[#F7F1FA] px-4 py-3">
-                <div class="text-xs text-zinc-600">${escapeHtml(m.label)}</div>
+              (m) => `<div class="rounded-xl border border-[#D5B9E1] bg-[#F4ECF7]/75 px-4 py-3">
+                <div class="text-xs font-medium text-[#431853]">${escapeHtml(m.label)}</div>
                 <div class="mt-1 text-xl font-bold text-[#742B90] tabular-nums">${escapeHtml(m.value)}</div>
               </div>`
             )
@@ -141,30 +143,38 @@ export function mountTopicDetailView(
         </div>`
       : '';
 
-  container.innerHTML = `<article class="space-y-7">
-    <header class="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-      <div class="bg-[#742B90] px-6 py-6 text-white">
+  container.innerHTML = `<article class="space-y-6">
+    <header class="overflow-hidden rounded-xl border border-[#B98CCA] bg-[#F4ECF7] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+      <div class="bg-[#814297] bg-gradient-to-r from-[#742B90] via-[#814297] to-[#9A5DAE] px-5 py-5 text-white sm:px-6">
         <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div>
-            <div class="text-xs font-medium text-white/85">
-              ${escapeHtml(topic.domainTitle)} (${escapeHtml(formatCategoryIndicatorsLabel(topic.domainId, topic.indicatorCountLabel))}) · ${escapeHtml(topic.indicatorCode)}
-            </div>
-            <h2 class="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">${escapeHtml(topic.menuTitle)}</h2>
-            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/90">
-              <span>ผู้รับผิดชอบ: ${escapeHtml(state.profile.fullName)}</span>
-              <span aria-hidden="true">·</span>
-              <span class="tabular-nums">ปีการศึกษา ${escapeHtml(topic.academicYear)}</span>
-              <span aria-hidden="true">·</span>
-              <span class="tabular-nums">ปีงบประมาณ ${escapeHtml(topic.fiscalYear)}</span>
-              <span aria-hidden="true">·</span>
-              <span>สถานะ: ${escapeHtml(topic.status)}</span>
+          <div class="flex items-start gap-3.5">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[#FDE68A] ring-1 ring-white/25 shadow-sm">
+              ${iconSvg(topicIcon, 'h-6 w-6')}
+            </span>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-white/90">
+                <span class="inline-flex items-center gap-1">${iconSvg(categoryIcon, 'h-3.5 w-3.5 text-[#FDE68A]')} ${escapeHtml(topic.domainTitle)} (${escapeHtml(formatCategoryIndicatorsLabel(topic.domainId, topic.indicatorCountLabel))})</span>
+                <span aria-hidden="true">·</span>
+                <span>${escapeHtml(topic.indicatorCode)}</span>
+              </div>
+              <div class="mt-1 flex flex-wrap items-center gap-2.5">
+                <h2 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">${escapeHtml(topic.menuTitle)}</h2>
+                <span class="rounded-full border border-[#D5B9E1] bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#431853]">${escapeHtml(topic.status)}</span>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/90">
+                <span>ผู้รับผิดชอบ: ${escapeHtml(state.profile.fullName)}</span>
+                <span aria-hidden="true">·</span>
+                <span class="tabular-nums">ปีการศึกษา ${escapeHtml(topic.academicYear)}</span>
+                <span aria-hidden="true">·</span>
+                <span class="tabular-nums">ปีงบประมาณ ${escapeHtml(topic.fiscalYear)}</span>
+              </div>
             </div>
           </div>
           ${
             !readOnly
               ? `<div class="flex flex-wrap items-center gap-2 shrink-0">
-                  <button type="button" id="topic-search-btn" class="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 whitespace-nowrap">
-                    ${iconSvg('search', 'h-3.5 w-3.5')}
+                  <button type="button" id="topic-search-btn" class="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/25 whitespace-nowrap">
+                    ${iconSvg('search', 'h-3.5 w-3.5 text-[#FDE68A]')}
                     <span>สืบค้นเกณฑ์ PA/KM</span>
                   </button>
                   <button type="button" id="topic-create-doc-btn" ${
@@ -173,12 +183,12 @@ export function mountTopicDetailView(
                     isAppsScriptConnected
                       ? 'สร้างเอกสารรายงานใน Google Docs ผ่าน Apps Script'
                       : 'กรุณาตั้งค่า Web App URL ของ Apps Script ก่อนสร้าง Google Docs'
-                  }" class="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-50 whitespace-nowrap">
-                    ${iconSvg('file-text', 'h-3.5 w-3.5')}
+                  }" class="inline-flex items-center gap-1.5 rounded-lg border border-white/30 bg-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/25 disabled:opacity-50 whitespace-nowrap">
+                    ${iconSvg('file-text', 'h-3.5 w-3.5 text-[#FDE68A]')}
                     <span id="topic-create-doc-label">ส่งออก Google Docs</span>
                   </button>
-                  <button type="button" data-topic-edit="true" class="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-xs font-bold text-[#742B90] hover:bg-zinc-100 whitespace-nowrap">
-                    ${iconSvg('edit-3', 'h-3.5 w-3.5')}
+                  <button type="button" data-topic-edit="true" class="inline-flex items-center gap-1.5 rounded-lg border border-[#D5B9E1] bg-white/95 px-4 py-2 text-xs font-bold text-[#431853] hover:bg-white whitespace-nowrap">
+                    ${iconSvg('edit-3', 'h-3.5 w-3.5 text-[#742B90]')}
                     <span>แก้ไขข้อมูล (edit)</span>
                   </button>
                 </div>`
@@ -188,93 +198,153 @@ export function mountTopicDetailView(
       </div>
     </header>
 
-    <section class="rounded-xl border border-zinc-200 bg-white p-6">
-      <h3 class="text-base font-bold text-[#742B90]">01. คำอธิบายและวัตถุประสงค์</h3>
-      <p class="mt-3 text-sm leading-relaxed text-zinc-800">${escapeHtml(topic.description)}</p>
-      <div class="mt-5 border-t border-zinc-100 pt-4">
-        <h4 class="text-xs font-bold text-black">วัตถุประสงค์การดำเนินงาน</h4>
-        <ol class="mt-2.5 list-decimal space-y-2 pl-5 text-sm text-zinc-800">
-          ${topic.objectives.map((obj) => `<li>${escapeHtml(obj)}</li>`).join('')}
-        </ol>
+    <section class="overflow-hidden rounded-xl border border-[#B98CCA] bg-[#F4ECF7]/75 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#814297] px-5 py-3 text-white">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-[#FDE68A] ring-1 ring-white/25">
+            ${iconSvg(topicIcon, 'h-4 w-4')}
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold leading-tight text-white sm:text-base">01. คำอธิบายและวัตถุประสงค์ · ${escapeHtml(topic.menuTitle)}</h3>
+            <div class="text-[11px] font-medium text-white/85">เกณฑ์ระบบ KM โรงเรียนนครสวรรค์ (${escapeHtml(topic.indicatorCode)})</div>
+          </div>
+        </div>
+        <span class="rounded-full border border-[#D5B9E1] bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#431853] tabular-nums">
+          ${topic.objectives.length} วัตถุประสงค์
+        </span>
+      </div>
+      <div class="border-t border-[#D5B9E1] bg-white p-6">
+        <p class="text-sm leading-relaxed text-zinc-800">${escapeHtml(topic.description)}</p>
+        <div class="mt-5 rounded-xl border border-[#D5B9E1] bg-[#F4ECF7]/50 p-4">
+          <h4 class="flex items-center gap-2 text-xs font-bold text-[#431853]">
+            ${iconSvg('check', 'h-3.5 w-3.5 text-[#742B90]')}
+            <span>วัตถุประสงค์การดำเนินงาน (${escapeHtml(topic.menuTitle)})</span>
+          </h4>
+          <ol class="mt-2.5 list-decimal space-y-2 pl-5 text-sm text-zinc-800">
+            ${topic.objectives.map((obj) => `<li>${escapeHtml(obj)}</li>`).join('')}
+          </ol>
+        </div>
       </div>
     </section>
 
-    <section class="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-      <div class="flex items-center justify-between border-b border-zinc-200 px-6 py-4">
-        <div>
-          <h3 class="text-base font-bold text-[#742B90]">02. ตารางสรุปรายการหลักฐาน</h3>
-          <p class="text-xs text-zinc-600 tabular-nums">ทั้งหมด ${topic.evidenceRows.length} รายการ · อัปเดตล่าสุด ${escapeHtml(topic.updatedAt)}</p>
+    <section class="overflow-hidden rounded-xl border border-[#D5B9E1] bg-[#F4ECF7]/75 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#9A5DAE] px-5 py-3 text-white">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-[#FDE68A] ring-1 ring-white/25">
+            ${iconSvg('file-check-2', 'h-4 w-4')}
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold leading-tight text-white sm:text-base">02. รายการเอกสาร${escapeHtml(topic.menuTitle)}</h3>
+            <p class="text-[11px] font-medium text-white/85 tabular-nums">ทั้งหมด ${topic.evidenceRows.length} รายการ · อัปเดตล่าสุด ${escapeHtml(topic.updatedAt)}</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="rounded-full border border-[#D5B9E1] bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#431853] tabular-nums">
+            ${topic.evidenceRows.length}
+          </span>
+          ${
+            !readOnly
+              ? `<button type="button" data-topic-edit="true" class="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold text-[#FDE68A] ring-1 ring-white/25 hover:bg-white/25">+ เพิ่ม/แก้ไขหลักฐาน</button>`
+              : ''
+          }
+        </div>
+      </div>
+      <div class="border-t border-[#D5B9E1] bg-white">${evidenceBodyHtml}</div>
+    </section>
+
+    <section class="overflow-hidden rounded-xl border border-[#D5B9E1] bg-[#F4ECF7]/75 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#9A5DAE] px-5 py-3 text-white">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-[#FDE68A] ring-1 ring-white/25">
+            ${iconSvg('camera', 'h-4 w-4')}
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold leading-tight text-white sm:text-base">03. ภาพกิจกรรมที่เกี่ยวข้องกับ${escapeHtml(topic.menuTitle)}</h3>
+            <p class="text-[11px] font-medium text-white/85">คลังภาพหลักฐานและลิงก์เชื่อมต่อตรงไปยัง Google Drive, Sheets, Docs, Slides และ Canva</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="rounded-full border border-[#D5B9E1] bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#431853] tabular-nums">
+            ${topic.attachments.length}
+          </span>
+          ${
+            !readOnly
+              ? `<button type="button" data-topic-edit="true" class="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold text-[#FDE68A] ring-1 ring-white/25 hover:bg-white/25">อัปโหลด / เชื่อมต่อ Canva</button>`
+              : ''
+          }
+        </div>
+      </div>
+
+      <div class="space-y-5 border-t border-[#D5B9E1] bg-white p-6">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <a href="${escapeHtml(safeUrl(topic.workspaceLinks.driveFolderUrl, 'https://drive.google.com'))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-[#D5B9E1] bg-[#E7D8EF]/55 px-4 py-3 text-sm font-semibold text-[#2A0F35] transition-colors hover:border-[#814297] hover:bg-[#F4ECF7]">
+            <span class="flex items-center gap-2.5">${iconSvg('folder-open', 'h-4 w-4 text-[#742B90]')} Google Drive</span>
+            ${iconSvg('external-link', 'h-3.5 w-3.5 text-[#742B90]/70')}
+          </a>
+          <a href="${escapeHtml(safeUrl(topic.workspaceLinks.sheetsUrl, 'https://sheets.google.com'))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-[#D5B9E1] bg-[#E7D8EF]/55 px-4 py-3 text-sm font-semibold text-[#2A0F35] transition-colors hover:border-[#814297] hover:bg-[#F4ECF7]">
+            <span class="flex items-center gap-2.5">${iconSvg('file-spreadsheet', 'h-4 w-4 text-[#742B90]')} Google Sheets</span>
+            ${iconSvg('external-link', 'h-3.5 w-3.5 text-[#742B90]/70')}
+          </a>
+          <a href="${escapeHtml(safeUrl(topic.workspaceLinks.docsUrl, 'https://docs.google.com'))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-[#D5B9E1] bg-[#E7D8EF]/55 px-4 py-3 text-sm font-semibold text-[#2A0F35] transition-colors hover:border-[#814297] hover:bg-[#F4ECF7]">
+            <span class="flex items-center gap-2.5">${iconSvg('file-text', 'h-4 w-4 text-[#742B90]')} Google Docs</span>
+            ${iconSvg('external-link', 'h-3.5 w-3.5 text-[#742B90]/70')}
+          </a>
+          <a href="${escapeHtml(safeUrl(topic.workspaceLinks.slidesUrl, 'https://slides.google.com'))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-[#D5B9E1] bg-[#E7D8EF]/55 px-4 py-3 text-sm font-semibold text-[#2A0F35] transition-colors hover:border-[#814297] hover:bg-[#F4ECF7]">
+            <span class="flex items-center gap-2.5">${iconSvg('presentation', 'h-4 w-4 text-[#742B90]')} Google Slides</span>
+            ${iconSvg('external-link', 'h-3.5 w-3.5 text-[#742B90]/70')}
+          </a>
+          <a href="${escapeHtml(safeUrl(topic.workspaceLinks.canvaUrl, 'https://www.canva.com'))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-[#D5B9E1] bg-[#E7D8EF]/55 px-4 py-3 text-sm font-semibold text-[#2A0F35] transition-colors hover:border-[#814297] hover:bg-[#F4ECF7]">
+            <span class="flex items-center gap-2.5">${iconSvg('palette', 'h-4 w-4 text-[#00C4CC]')} Canva</span>
+            ${iconSvg('external-link', 'h-3.5 w-3.5 text-[#742B90]/70')}
+          </a>
+        </div>
+
+        ${attachmentsHtml}
+      </div>
+    </section>
+
+    <section class="overflow-hidden rounded-xl border border-[#D5B9E1] bg-[#F4ECF7]/75 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#9A5DAE] px-5 py-3 text-white">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-[#FDE68A] ring-1 ring-white/25">
+            ${iconSvg('award', 'h-4 w-4')}
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold leading-tight text-white sm:text-base">04. ผลลัพธ์ที่เกิดกับนักเรียน</h3>
+            <div class="text-[11px] font-medium text-white/85">ตัวชี้วัดและผลสัมฤทธิ์ทางการเรียน</div>
+          </div>
+        </div>
+        <span class="rounded-full border border-[#D5B9E1] bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#431853] tabular-nums">
+          ${topic.studentMetrics.length} ตัวชี้วัด
+        </span>
+      </div>
+      <div class="border-t border-[#D5B9E1] bg-white p-6">
+        ${metricsHtml}
+        <p class="${topic.studentMetrics.length > 0 ? 'mt-4 ' : ''}text-sm leading-relaxed text-zinc-800">${escapeHtml(topic.studentOutcomes)}</p>
+      </div>
+    </section>
+
+    <section class="overflow-hidden rounded-xl border border-[#D5B9E1] bg-[#F4ECF7]/75 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#9A5DAE] px-5 py-3 text-white">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 text-[#FDE68A] ring-1 ring-white/25">
+            ${iconSvg('sparkles', 'h-4 w-4')}
+          </span>
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold leading-tight text-white sm:text-base">05. บทเรียนและการพัฒนาต่อเนื่อง</h3>
+            <div class="text-[11px] font-medium text-white/85">การสะท้อนผลและแนวทางพัฒนาต่อยอด</div>
+          </div>
         </div>
         ${
           !readOnly
-            ? `<button type="button" data-topic-edit="true" class="text-xs font-semibold text-[#742B90] hover:underline">+ เพิ่ม/แก้ไขหลักฐาน</button>`
-            : ''
-        }
-      </div>
-      ${evidenceBodyHtml}
-    </section>
-
-    <section class="rounded-xl border border-zinc-200 bg-white p-6 space-y-5">
-      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-        <div>
-          <h3 class="text-base font-bold text-[#742B90]">03. ภาพหลักฐาน · PDF · เชื่อมต่อ Google Workspace &amp; Canva</h3>
-          <p class="text-xs text-zinc-600">คลังภาพหลักฐานและลิงก์เชื่อมต่อตรงไปยัง Google Drive, Sheets, Docs, Slides และ Canva</p>
-        </div>
-        ${
-          !readOnly
-            ? `<button type="button" data-topic-edit="true" class="text-xs font-semibold text-[#742B90] hover:underline self-start sm:self-auto">อัปโหลด / เชื่อมต่อ Canva</button>`
+            ? `<button type="button" data-topic-edit="true" class="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold text-[#FDE68A] ring-1 ring-white/25 hover:bg-white/25">แก้ไขข้อมูลส่วนนี้</button>`
             : ''
         }
       </div>
 
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <a href="${escapeHtml(safeUrl(topic.workspaceLinks.driveFolderUrl, 'https://drive.google.com'))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm font-semibold text-black hover:border-[#742B90] hover:bg-[#F7F1FA]">
-          <span class="flex items-center gap-2.5">${iconSvg('folder-open', 'h-4 w-4 text-[#742B90]')} Google Drive</span>
-          ${iconSvg('external-link', 'h-3.5 w-3.5 text-zinc-400')}
-        </a>
-        <a href="${escapeHtml(safeUrl(topic.workspaceLinks.sheetsUrl, 'https://sheets.google.com'))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm font-semibold text-black hover:border-[#742B90] hover:bg-[#F7F1FA]">
-          <span class="flex items-center gap-2.5">${iconSvg('file-spreadsheet', 'h-4 w-4 text-[#742B90]')} Google Sheets</span>
-          ${iconSvg('external-link', 'h-3.5 w-3.5 text-zinc-400')}
-        </a>
-        <a href="${escapeHtml(safeUrl(topic.workspaceLinks.docsUrl, 'https://docs.google.com'))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm font-semibold text-black hover:border-[#742B90] hover:bg-[#F7F1FA]">
-          <span class="flex items-center gap-2.5">${iconSvg('file-text', 'h-4 w-4 text-[#742B90]')} Google Docs</span>
-          ${iconSvg('external-link', 'h-3.5 w-3.5 text-zinc-400')}
-        </a>
-        <a href="${escapeHtml(safeUrl(topic.workspaceLinks.slidesUrl, 'https://slides.google.com'))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm font-semibold text-black hover:border-[#742B90] hover:bg-[#F7F1FA]">
-          <span class="flex items-center gap-2.5">${iconSvg('presentation', 'h-4 w-4 text-[#742B90]')} Google Slides</span>
-          ${iconSvg('external-link', 'h-3.5 w-3.5 text-zinc-400')}
-        </a>
-        <a href="${escapeHtml(safeUrl(topic.workspaceLinks.canvaUrl, 'https://www.canva.com'))}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm font-semibold text-black hover:border-[#742B90] hover:bg-[#F7F1FA]">
-          <span class="flex items-center gap-2.5">${iconSvg('palette', 'h-4 w-4 text-[#00C4CC]')} Canva</span>
-          ${iconSvg('external-link', 'h-3.5 w-3.5 text-zinc-400')}
-        </a>
-      </div>
-
-      ${attachmentsHtml}
-    </section>
-
-    <section class="rounded-xl border border-zinc-200 bg-white p-6">
-      <h3 class="text-base font-bold text-[#742B90]">04. ผลลัพธ์ที่เกิดกับนักเรียน</h3>
-      ${metricsHtml}
-      <p class="mt-4 text-sm leading-relaxed text-zinc-800">${escapeHtml(topic.studentOutcomes)}</p>
-    </section>
-
-    <section class="box-border rounded-xl border border-slate-200 bg-white p-6 text-slate-900 font-['Sarabun','Noto_Sans_Thai',sans-serif]">
-      <div class="flex items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <span class="block text-xs font-medium text-slate-500">05. บทเรียนและการพัฒนาต่อเนื่อง</span>
-          <h2 class="mt-1 text-lg font-semibold text-slate-900">การสะท้อนผลและแนวทางพัฒนาต่อยอด</h2>
-        </div>
-        ${
-          !readOnly
-            ? `<button type="button" data-topic-edit="true" class="text-xs font-semibold text-[#742B90] hover:underline">แก้ไขข้อมูลส่วนนี้</button>`
-            : ''
-        }
-      </div>
-
-      <div class="mt-4 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-        <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-          <h3 class="m-0 text-xs font-semibold text-[#065f46]">จุดเด่นและความสำเร็จ</h3>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 border-t border-[#D5B9E1] bg-white p-6">
+        <div class="rounded-lg border border-[#D5B9E1] bg-[#F4ECF7]/50 p-4">
+          <h4 class="m-0 text-xs font-bold text-[#065f46]">จุดเด่นและความสำเร็จ</h4>
           <p class="mt-2 text-sm leading-relaxed whitespace-pre-line ${
             topic.reflection?.trim() ? 'text-slate-700' : 'text-slate-400'
           }">${escapeHtml(
@@ -284,8 +354,8 @@ export function mountTopicDetailView(
           )}</p>
         </div>
 
-        <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-          <h3 class="m-0 text-xs font-semibold text-[#92400e]">สิ่งที่ควรปรับปรุงพัฒนา</h3>
+        <div class="rounded-lg border border-[#D5B9E1] bg-[#F4ECF7]/50 p-4">
+          <h4 class="m-0 text-xs font-bold text-[#92400e]">สิ่งที่ควรปรับปรุงพัฒนา</h4>
           <p class="mt-2 text-sm leading-relaxed whitespace-pre-line ${
             topic.improvementNotes?.trim() ? 'text-slate-700' : 'text-slate-400'
           }">${escapeHtml(
@@ -295,8 +365,8 @@ export function mountTopicDetailView(
           )}</p>
         </div>
 
-        <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-          <h3 class="m-0 text-xs font-semibold text-[#1e3a8a]">แนวทางพัฒนาต่อยอด</h3>
+        <div class="rounded-lg border border-[#D5B9E1] bg-[#F4ECF7]/50 p-4">
+          <h4 class="m-0 text-xs font-bold text-[#431853]">แนวทางพัฒนาต่อยอด</h4>
           <p class="mt-2 text-sm leading-relaxed whitespace-pre-line ${
             topic.nextSteps?.trim() ? 'text-slate-700' : 'text-slate-400'
           }">${escapeHtml(

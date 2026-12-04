@@ -1,6 +1,6 @@
 import { KmDatabaseState, NavSection } from '../types/km';
 import { AppActions, escapeHtml, schoolLogoHtml } from './dom';
-import { IconName, iconSvg } from './icons';
+import { getCategoryIcon, getTopicIcon, IconName, iconSvg } from './icons';
 
 interface SidebarSubItem {
   id: string;
@@ -21,35 +21,6 @@ interface SidebarGroup {
   icon: IconName;
   totalCount: number;
   items: SidebarSubItem[];
-}
-
-function getCategoryIcon(domainId: string, index: number): IconName {
-  if (domainId === 'domain1' || index === 0) return 'learning-mgmt';
-  if (domainId === 'domain2' || index === 1) return 'student-dev';
-  if (domainId === 'domain3' || index === 2) return 'teacher-prof-dev';
-  if (domainId === 'domain4' || index === 3) return 'student-support-sys';
-  return 'file-check-2';
-}
-
-function getTopicIcon(topicId: string, menuTitle: string): IconName {
-  const title = menuTitle.trim();
-  if (topicId === 'd1-lesson-plan' || title === 'แผนการสอน') return 'lesson-plan';
-  if (topicId === 'd1-supervision' || title === 'นิเทศการสอน') return 'supervision';
-  if (topicId === 'd1-research' || title === 'วิจัยในชั้นเรียน') return 'classroom-research';
-  if (topicId === 'd1-media' || title === 'สื่อการสอน') return 'teaching-media';
-  if (topicId === 'd2-student-works' || title === 'ผลงานนักเรียน') return 'student-works';
-  if (topicId === 'd2-character' || title === 'คุณลักษณะอันพึงประสงค์') return 'desirable-traits';
-  if (topicId === 'd2-competency' || title === 'กิจกรรมเสริมสร้างสมรรถนะผู้เรียน') return 'student-competency';
-  if (topicId === 'd3-pa' || title === 'PA') return 'menu-pa';
-  if (topicId === 'd3-plc' || title === 'PLC') return 'menu-plc';
-  if (topicId === 'd3-tsar' || topicId === 'd2-tsar' || title === 'T-SAR') return 'menu-tsar';
-  if (topicId === 'd4-curriculum' || title === 'รายงานการใช้หลักสูตร' || title === 'รายงานผลการใช้หลักสูตร') {
-    return 'curriculum-report';
-  }
-  if (topicId === 'd4-care' || title === 'ดูแลช่วยเหลือนักเรียน' || title === 'ระบบดูแลช่วยเหลือนักเรียน') {
-    return 'student-care';
-  }
-  return 'file-text';
 }
 
 export function renderHeaderHtml(
@@ -88,19 +59,25 @@ export function renderHeaderHtml(
     ? `<span class="rounded-lg border border-[#742B90]/25 bg-[#F7F1FA] px-3 py-1.5 text-xs font-semibold text-[#742B90] whitespace-nowrap">
         โหมดเผยแพร่ · อ่านอย่างเดียว
       </span>`
-    : `<button
-        type="button"
-        data-nav="database-xlsx"
-        class="rounded-lg bg-[#742B90] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#581E6E] whitespace-nowrap shrink-0 sm:px-4"
-      >
-        <span class="sm:hidden">ฐานข้อมูล KM</span>
-        <span class="hidden sm:inline">จัดการฐานข้อมูล (6 ชีต)</span>
-      </button>`;
+    : `<div class="flex items-center gap-2">
+        <button
+          type="button"
+          data-nav="google-sites"
+          class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#742B90] bg-white px-3 py-2 text-xs font-semibold text-[#742B90] transition-colors hover:bg-[#F7F1FA] whitespace-nowrap shrink-0"
+        >
+          ${iconSvg('globe', 'h-3.5 w-3.5')}
+          <span>ส่งขึ้น Google Sites (HTML)</span>
+        </button>
+        <button
+          type="button"
+          data-nav="database-xlsx"
+          class="rounded-lg bg-[#742B90] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#581E6E] whitespace-nowrap shrink-0 sm:px-4"
+        >
+          <span class="sm:hidden">ฐานข้อมูล KM</span>
+          <span class="hidden sm:inline">จัดการฐานข้อมูล (6 ชีต)</span>
+        </button>
+      </div>`;
 
-  const isDashActive =
-    activeSection === 'home-dashboard' ||
-    activeSection === 'home-schedule' ||
-    activeSection === 'home-workload';
 
   return `<div class="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:gap-8 sm:px-6">
     <div class="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -132,13 +109,6 @@ export function renderHeaderHtml(
           activeSection === 'home' ? 'font-bold text-[#742B90]' : ''
         }"
       >หน้าแรก</a>
-      <button
-        type="button"
-        data-nav="home-dashboard"
-        class="whitespace-nowrap shrink-0 transition-colors hover:text-[#742B90] ${
-          isDashActive ? 'font-bold text-[#742B90]' : ''
-        }"
-      >Dashboard KM</button>
       <button
         type="button"
         data-nav="profile-personal"
@@ -174,7 +144,7 @@ export function renderSidebarHtml(
       id: 'group-home',
       title: 'HOME',
       icon: 'home',
-      totalCount: 2,
+      totalCount: 1,
       items: [
         {
           id: 'home',
@@ -183,13 +153,6 @@ export function renderSidebarHtml(
           active: activeSection === 'home',
           href: '#home',
           navSection: 'home',
-        },
-        {
-          id: 'home-dashboard',
-          label: 'Dashboard KM',
-          icon: 'layout-dashboard',
-          active: activeSection === 'home-dashboard',
-          navSection: 'home-dashboard',
         },
       ],
     },
@@ -266,7 +229,7 @@ export function renderSidebarHtml(
       id: 'group-database',
       title: 'ฐานข้อมูล & เชื่อมต่อระบบ',
       icon: 'database',
-      totalCount: 3,
+      totalCount: 4,
       items: [
         {
           id: 'database-xlsx',
@@ -281,6 +244,13 @@ export function renderSidebarHtml(
           icon: 'folder-sync',
           active: activeSection === 'workspace-sync',
           navSection: 'workspace-sync',
+        },
+        {
+          id: 'google-sites',
+          label: 'ส่งขึ้น Google Sites (Pure HTML)',
+          icon: 'globe',
+          active: activeSection === 'google-sites',
+          navSection: 'google-sites',
         },
         {
           id: 'search-km-assistant',

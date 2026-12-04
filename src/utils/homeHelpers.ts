@@ -1,11 +1,19 @@
 import { KmTopic, MediaAttachment, ScheduleSlot } from '../types/km';
 
-export interface BriefScheduleRow {
-  timeSlot: string;
-  days: Record<'จันทร์' | 'อังคาร' | 'พุธ' | 'พฤหัสบดี' | 'ศุกร์', string>;
+export interface BriefScheduleCell {
+  subjectCode: string;
+  classroom: string;
+  room: string;
+  isActivity?: boolean;
 }
 
-const WEEKDAYS: Array<'จันทร์' | 'อังคาร' | 'พุธ' | 'พฤหัสบดี' | 'ศุกร์'> = [
+export interface BriefScheduleRow {
+  period: number;
+  timeSlot: string;
+  days: Record<'จันทร์' | 'อังคาร' | 'พุธ' | 'พฤหัสบดี' | 'ศุกร์', BriefScheduleCell | null>;
+}
+
+export const SCHEDULE_DAYS: Array<'จันทร์' | 'อังคาร' | 'พุธ' | 'พฤหัสบดี' | 'ศุกร์'> = [
   'จันทร์',
   'อังคาร',
   'พุธ',
@@ -13,9 +21,31 @@ const WEEKDAYS: Array<'จันทร์' | 'อังคาร' | 'พุธ' 
   'ศุกร์',
 ];
 
+export const SCHEDULE_PERIODS = [
+  { num: 0, time: '07:40–08:35' },
+  { num: 1, time: '08:35–09:30' },
+  { num: 2, time: '09:30–10:25' },
+  { num: 3, time: '10:25–11:20' },
+  { num: 4, time: '11:20–12:15' },
+  { num: 5, time: '12:15–13:10' },
+  { num: 6, time: '13:10–14:05' },
+  { num: 7, time: '14:05–15:00' },
+  { num: 8, time: '15:00–15:55' },
+];
+
+export function getScheduleSlot(
+  schedule: ScheduleSlot[],
+  day: ScheduleSlot['day'],
+  period: number
+): ScheduleSlot | undefined {
+  return schedule.find((s) => s.day === day && s.period === period);
+}
+
+const WEEKDAYS = SCHEDULE_DAYS;
+
 export function buildBriefScheduleRows(
   schedule: ScheduleSlot[],
-  maxRows = 4
+  maxRows = 9
 ): BriefScheduleRow[] {
   const sorted = [...schedule].sort((a, b) => a.period - b.period);
   const timeOrder: string[] = [];
@@ -28,19 +58,25 @@ export function buildBriefScheduleRows(
     if (!rowMap.has(key)) {
       timeOrder.push(key);
       rowMap.set(key, {
+        period: slot.period,
         timeSlot: key,
         days: {
-          จันทร์: '-',
-          อังคาร: '-',
-          พุธ: '-',
-          พฤหัสบดี: '-',
-          ศุกร์: '-',
+          จันทร์: null,
+          อังคาร: null,
+          พุธ: null,
+          พฤหัสบดี: null,
+          ศุกร์: null,
         },
       });
     }
     const row = rowMap.get(key)!;
-    const label = slot.subjectCode?.trim() || slot.subjectName?.trim() || '-';
-    row.days[slot.day] = label;
+    const subjectCode = slot.subjectCode?.trim() || slot.subjectName?.trim() || '-';
+    row.days[slot.day] = {
+      subjectCode,
+      classroom: slot.classroom?.trim() || '',
+      room: slot.room?.trim() || '',
+      isActivity: slot.isActivity,
+    };
   }
 
   return timeOrder.slice(0, maxRows).map((t) => rowMap.get(t)!);

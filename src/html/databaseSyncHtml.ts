@@ -28,6 +28,7 @@ import {
   DriveFileSummary,
   listDriveKmFiles,
   pullFromGoogleSheets,
+  pullFromPublicGoogleSheetGviz,
   pushToGoogleSheets,
   setupAppsScriptWritePassword,
   testAppsScriptConnection,
@@ -1020,33 +1021,44 @@ export function mountDatabaseXlsxView(
                 now
               );
             } else {
-              const response = await fetch(`/api/google-sheet-export/${encodeURIComponent(id)}`);
-              if (!response.ok) {
-                let message = 'ไม่สามารถดึงข้อมูลจาก Google Sheets ได้';
-                try {
-                  const payload = (await response.json()) as { error?: string };
-                  if (payload.error) message = payload.error;
-                } catch {
-                  // ignore
+              try {
+                const response = await fetch(`/api/google-sheet-export/${encodeURIComponent(id)}`);
+                if (!response.ok) {
+                  throw new Error(`HTTP ${response.status}`);
                 }
-                throw new Error(message);
+                const buffer = await response.arrayBuffer();
+                const parsed = parseKmWorkbookBuffer(buffer, latest);
+                const now = new Date().toLocaleString('th-TH');
+                dbStatusMsg = `นำเข้าข้อมูล 6 ชีตจาก Google Sheets (${id}) สำเร็จ: ${parsed.categories.length} หมวดหมู่ · ${parsed.topics.length} เมนู`;
+                dbSyncBusy = false;
+                actions.updateSyncMeta(id, latest.sync.driveFolderId, latest.sync.appsScriptUrl, now);
+                actions.pullDatabase(
+                  {
+                    categories: parsed.categories,
+                    topics: parsed.topics,
+                    schedule: parsed.schedule,
+                    workload: parsed.workload,
+                    profile: parsed.profile,
+                  },
+                  now
+                );
+              } catch {
+                const gvizRes = await pullFromPublicGoogleSheetGviz(id, latest);
+                const now = new Date().toLocaleString('th-TH');
+                dbStatusMsg = `ดึงข้อมูลจาก Google Sheets GViz (${gvizRes.sheetTitle}) สำเร็จ: ${gvizRes.categories.length} หมวดหมู่ · ${gvizRes.topics.length} เมนู`;
+                dbSyncBusy = false;
+                actions.updateSyncMeta(id, latest.sync.driveFolderId, latest.sync.appsScriptUrl, now);
+                actions.pullDatabase(
+                  {
+                    categories: gvizRes.categories,
+                    topics: gvizRes.topics,
+                    schedule: gvizRes.schedule,
+                    workload: gvizRes.workload,
+                    profile: gvizRes.profile,
+                  },
+                  now
+                );
               }
-              const buffer = await response.arrayBuffer();
-              const parsed = parseKmWorkbookBuffer(buffer, latest);
-              const now = new Date().toLocaleString('th-TH');
-              dbStatusMsg = `นำเข้าข้อมูล 6 ชีตจาก Google Sheets (${id}) สำเร็จ: ${parsed.categories.length} หมวดหมู่ · ${parsed.topics.length} เมนู`;
-              dbSyncBusy = false;
-              actions.updateSyncMeta(id, latest.sync.driveFolderId, latest.sync.appsScriptUrl, now);
-              actions.pullDatabase(
-                {
-                  categories: parsed.categories,
-                  topics: parsed.topics,
-                  schedule: parsed.schedule,
-                  workload: parsed.workload,
-                  profile: parsed.profile,
-                },
-                now
-              );
             }
           } catch (err) {
             dbSyncBusy = false;
@@ -2552,33 +2564,44 @@ export function mountGoogleWorkspaceSyncView(
           wsNotice = '';
           render();
           try {
-            const response = await fetch(`/api/google-sheet-export/${encodeURIComponent(id)}`);
-            if (!response.ok) {
-              let message = 'ไม่สามารถดึงข้อมูลจากลิงก์ Google Sheets ได้';
-              try {
-                const payload = (await response.json()) as { error?: string };
-                if (payload.error) message = payload.error;
-              } catch {
-                // ignore
+            try {
+              const response = await fetch(`/api/google-sheet-export/${encodeURIComponent(id)}`);
+              if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
               }
-              throw new Error(message);
+              const buffer = await response.arrayBuffer();
+              const parsed = parseKmWorkbookBuffer(buffer, actions.getState());
+              const now = new Date().toLocaleString('th-TH');
+              wsNotice = `ดึงฐานข้อมูลจาก Google Sheets (${id}) สำเร็จ: ${parsed.categories.length} หมวดหมู่ · ${parsed.topics.length} เมนู`;
+              wsBusy = false;
+              actions.updateSyncMeta(id, folderIdInput.trim(), appsScriptUrlInput.trim(), now);
+              actions.pullDatabase(
+                {
+                  categories: parsed.categories,
+                  topics: parsed.topics,
+                  schedule: parsed.schedule,
+                  workload: parsed.workload,
+                  profile: parsed.profile,
+                },
+                now
+              );
+            } catch {
+              const gvizRes = await pullFromPublicGoogleSheetGviz(id, actions.getState());
+              const now = new Date().toLocaleString('th-TH');
+              wsNotice = `ดึงฐานข้อมูลจาก Google Sheets GViz (${gvizRes.sheetTitle}) สำเร็จ: ${gvizRes.categories.length} หมวดหมู่ · ${gvizRes.topics.length} เมนู`;
+              wsBusy = false;
+              actions.updateSyncMeta(id, folderIdInput.trim(), appsScriptUrlInput.trim(), now);
+              actions.pullDatabase(
+                {
+                  categories: gvizRes.categories,
+                  topics: gvizRes.topics,
+                  schedule: gvizRes.schedule,
+                  workload: gvizRes.workload,
+                  profile: gvizRes.profile,
+                },
+                now
+              );
             }
-            const buffer = await response.arrayBuffer();
-            const parsed = parseKmWorkbookBuffer(buffer, actions.getState());
-            const now = new Date().toLocaleString('th-TH');
-            wsNotice = `ดึงฐานข้อมูลจาก Google Sheets (${id}) สำเร็จ: ${parsed.categories.length} หมวดหมู่ · ${parsed.topics.length} เมนู`;
-            wsBusy = false;
-            actions.updateSyncMeta(id, folderIdInput.trim(), appsScriptUrlInput.trim(), now);
-            actions.pullDatabase(
-              {
-                categories: parsed.categories,
-                topics: parsed.topics,
-                schedule: parsed.schedule,
-                workload: parsed.workload,
-                profile: parsed.profile,
-              },
-              now
-            );
           } catch (err) {
             wsBusy = false;
             wsError = err instanceof Error ? err.message : 'ดึงข้อมูลจาก Google Sheets ไม่สำเร็จ';

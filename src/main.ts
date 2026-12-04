@@ -10,7 +10,12 @@ import {
   TeacherProfile,
   WorkloadItem,
 } from './types/km';
-import { createKmGoogleDoc, deleteDriveFile } from './utils/googleWorkspace';
+import {
+  createKmGoogleDoc,
+  deleteDriveFile,
+  pullFromGoogleSheets,
+  pullFromPublicGoogleSheetGviz,
+} from './utils/googleWorkspace';
 import { ParsedWorkbookImport } from './utils/xlsxExport';
 import {
   AppActions,
@@ -27,7 +32,6 @@ import {
   renderSidebarHtml,
 } from './html/sidebarHtml';
 import {
-  mountDashboardView,
   mountHomeMainView,
   mountScheduleView,
   mountWorkloadView,
@@ -38,6 +42,7 @@ import {
   mountDatabaseXlsxView,
   mountGoogleWorkspaceSyncView,
 } from './html/databaseSyncHtml';
+import { mountGoogleSitesExportView } from './html/googleSitesHtml';
 import {
   claimInitialAdminPassword,
   fetchAuthStatus,
@@ -140,6 +145,21 @@ function migrateLegacyStructure(
     'd4-care',
   ]);
 
+  const legacyDefaultDescriptions = new Set([
+    'การวิเคราะห์หลักสูตร ออกแบบหน่วยการเรียนรู้ และจัดทำแผนการจัดการเรียนรู้เชิงรุก (Active Learning) กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม ระดับชั้น ม.2–ม.3 ที่สอดคล้องกับมาตรฐานการเรียนรู้ ตัวชี้วัด และบริบทของผู้เรียนโรงเรียนนครสวรรค์',
+    'การเปิดชั้นเรียน (Open Class) และรับการนิเทศการจัดการเรียนรู้แบบกัลยาณมิตร การสะท้อนคิดหลังสอน (Post-Conference) รวมถึงการนิเทศภายในกลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม เพื่อพัฒนาคุณภาพการจัดการเรียนรู้',
+    'การศึกษาวิเคราะห์และสังเคราะห์ปัญหาที่เกิดจากการจัดการเรียนรู้ เพื่อพัฒนาผลสัมฤทธิ์และทักษะการคิดวิเคราะห์ทางสังคมศึกษาด้วยกระบวนการวิจัยปฏิบัติการในชั้นเรียน (Classroom Action Research)',
+    'การริเริ่มคิดค้นและพัฒนาสื่อการเรียนรู้ นวัตกรรม และแพลตฟอร์มดิจิทัลที่สอดคล้องกับบทเรียนสังคมศึกษาฯ ช่วยลดความซับซ้อนของเนื้อหาและส่งเสริมการเรียนรู้ด้วยตนเองได้ทุกที่ทุกเวลา',
+    'การรวบรวมผลงาน โครงงาน ชิ้นงานสร้างสรรค์ และรางวัลความสำเร็จของนักเรียนจากการจัดการเรียนรู้สังคมศึกษาฯ และการประกวดแข่งขันทักษะทางวิชาการ',
+    'การส่งเสริมและปลูกฝังคุณลักษณะอันพึงประสงค์ 8 ประการของนักเรียนควบคู่กับความเป็นพลเมืองดี คุณธรรมจริยธรรม ความรับผิดชอบ วินัย และจิตสาธารณะในการอยู่ร่วมกันในสังคม',
+    'การจัดกิจกรรมชุมนุม (วันอังคาร คาบ 7) กิจกรรมลูกเสือ ม.2 (วันพุธ คาบ 8) และค่ายพัฒนาทักษะพลเมืองดีที่ช่วยเสริมสร้างสมรรถนะสำคัญ 5 ประการของผู้เรียนอย่างรอบด้าน',
+    'ข้อตกลงในการพัฒนางาน (Performance Agreement: PA) สำหรับข้าราชการครูและบุคลากรทางการศึกษา วิทยฐานะครูชำนาญการพิเศษ (คศ.3) กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม ตามหลักเกณฑ์ ว9/2564',
+    'การเข้าร่วมประชุมกลุ่มสาระฯ สังคมศึกษาฯ (ทุกวันศุกร์ คาบ 5 เวลา 12:15–13:10 น.) และชุมชนการเรียนรู้ทางวิชาชีพ (PLC) กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม อย่างสม่ำเสมอไม่น้อยกว่า 50 ชั่วโมงต่อปีการศึกษา',
+    'รายงานผลการประเมินตนเองของครูผู้สอน (Teacher Self-Assessment Report: T-SAR) ประจำปีการศึกษา 2569 เพื่อสะท้อนคุณภาพการปฏิบัติงานตามมาตรฐานวิชาชีพและวางแผนพัฒนาคุณภาพการศึกษา',
+    'การติดตาม ประเมิน และรายงานผลการใช้หลักสูตรสถานศึกษา กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม เพื่อปรับปรุงรายวิชาพื้นฐานและเพิ่มเติม (ส22107, ส23105, ส20232) ให้ทันสมัย',
+    'การดำเนินงานระบบดูแลช่วยเหลือนักเรียน 5 ขั้นตอน การรู้จักนักเรียนเป็นรายบุคคล การคัดกรอง SDQ การเยี่ยมบ้าน การจัดกิจกรรมโฮมรูม (วันพฤหัสบดี คาบ 0) และการส่งเสริมพัฒนานักเรียนในที่ปรึกษา',
+  ]);
+
   const migratedCoreTopics: KmTopic[] = INITIAL_KM_STATE.topics.map((seedTopic) => {
     if (!preservedIds.has(seedTopic.id)) return seedTopic;
     const directExisting = existingById.get(seedTopic.id);
@@ -157,6 +177,8 @@ function migrateLegacyStructure(
       (seedTopic.id === 'd4-care' &&
         existing.menuTitle === 'ระบบดูแลช่วยเหลือนักเรียน');
 
+    const shouldUpgradeSeedContext = legacyDefaultDescriptions.has(existing.description.trim());
+
     return {
       ...existing,
       id: seedTopic.id,
@@ -164,6 +186,8 @@ function migrateLegacyStructure(
       domainTitle: targetCat?.title ?? seedTopic.domainTitle,
       indicatorCountLabel: targetCat?.indicatorsLabel ?? seedTopic.indicatorCountLabel,
       menuTitle: keepSeedMenuTitle ? seedTopic.menuTitle : existing.menuTitle,
+      description: shouldUpgradeSeedContext ? seedTopic.description : existing.description,
+      objectives: shouldUpgradeSeedContext ? seedTopic.objectives : existing.objectives,
     };
   });
 
@@ -200,11 +224,55 @@ function loadInitialState(): KmDatabaseState {
         ? parsed.topics
         : INITIAL_KM_STATE.topics;
     const migrated = migrateLegacyStructure(rawCategories, rawTopics);
+
+    const isLegacyScienceSeed =
+      parsed.profile?.subjectGroup === 'กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี' ||
+      (Array.isArray(parsed.schedule) &&
+        parsed.schedule.some(
+          (s) => s.subjectCode === 'ว31103' || s.subjectCode === 'ว32281'
+        ));
+
+    const rawAvatarUrl = parsed.profile?.avatarUrl?.trim() || '';
+    const resolvedAvatarUrl =
+      !rawAvatarUrl ||
+      rawAvatarUrl === '/src/assets/images/teacher_patchara_avatar_1796050570378.jpg'
+        ? INITIAL_KM_STATE.profile.avatarUrl
+        : rawAvatarUrl;
+
+    if (isLegacyScienceSeed) {
+      const seedIds = new Set(INITIAL_KM_STATE.topics.map((t) => t.id));
+      const customUserTopics = migrated.topics.filter((t) => !seedIds.has(t.id));
+      return {
+        ...INITIAL_KM_STATE,
+        headerBannerUrl: parsed.headerBannerUrl || INITIAL_KM_STATE.headerBannerUrl,
+        categories: migrated.categories,
+        profile: {
+          ...INITIAL_KM_STATE.profile,
+          fullName: parsed.profile?.fullName || INITIAL_KM_STATE.profile.fullName,
+          email: parsed.profile?.email || INITIAL_KM_STATE.profile.email,
+          phone: parsed.profile?.phone || INITIAL_KM_STATE.profile.phone,
+          avatarUrl: resolvedAvatarUrl,
+        },
+        topics: [...INITIAL_KM_STATE.topics, ...customUserTopics],
+        sync: {
+          ...INITIAL_KM_STATE.sync,
+          ...(parsed.sync ?? {}),
+          spreadsheetId:
+            parsed.sync?.spreadsheetId?.trim() || INITIAL_KM_STATE.sync.spreadsheetId,
+          appsScriptUrl: parsed.sync?.appsScriptUrl?.trim() || '',
+        },
+      };
+    }
+
     return {
       ...INITIAL_KM_STATE,
       ...parsed,
       categories: migrated.categories,
-      profile: { ...INITIAL_KM_STATE.profile, ...(parsed.profile ?? {}) },
+      profile: {
+        ...INITIAL_KM_STATE.profile,
+        ...(parsed.profile ?? {}),
+        avatarUrl: resolvedAvatarUrl,
+      },
       sync: {
         ...INITIAL_KM_STATE.sync,
         ...(parsed.sync ?? {}),
@@ -259,9 +327,17 @@ let editingTopic = false;
 let mobileMenuOpen = false;
 let searchDrawerOpen = false;
 let searchContextOverride: string | undefined;
-const urlReadOnly =
-  typeof window !== 'undefined' &&
-  new URLSearchParams(window.location.search).get('mode') === 'readonly';
+const urlParams =
+  typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+const urlReadOnly = urlParams?.get('mode') === 'readonly';
+const urlSheetId = urlParams?.get('sheetId')?.trim() || '';
+const urlScriptUrl = urlParams?.get('scriptUrl')?.trim() || '';
+if (urlSheetId) {
+  appState.sync.spreadsheetId = urlSheetId;
+}
+if (urlScriptUrl) {
+  appState.sync.appsScriptUrl = urlScriptUrl;
+}
 
 const collapsedGroups: Record<string, boolean> = {};
 let activeConfirm: ConfirmDialogOptions | null = null;
@@ -556,8 +632,6 @@ function renderMainViewport(): void {
 
   if (activeSection === 'home') {
     mountHomeMainView(host, actions);
-  } else if (activeSection === 'home-dashboard') {
-    mountDashboardView(host, actions);
   } else if (activeSection === 'home-schedule') {
     mountScheduleView(host, actions);
   } else if (activeSection === 'home-workload') {
@@ -578,6 +652,8 @@ function renderMainViewport(): void {
     mountDatabaseXlsxView(host, actions);
   } else if (activeSection === 'workspace-sync') {
     mountGoogleWorkspaceSyncView(host, actions);
+  } else if (activeSection === 'google-sites') {
+    mountGoogleSitesExportView(host, actions);
   }
 }
 
@@ -621,7 +697,9 @@ const actions: AppActions = {
   navigateToSection: (section: NavSection) => {
     if (
       isReadOnlyMode() &&
-      (section === 'database-xlsx' || section === 'workspace-sync')
+      (section === 'database-xlsx' ||
+        section === 'workspace-sync' ||
+        section === 'google-sites')
     ) {
       return;
     }
@@ -1002,12 +1080,51 @@ function bindGlobalDelegation(): void {
   });
 }
 
+async function autoSyncFromGoogleSheetsOnBoot(): Promise<void> {
+  const sheetId = appState.sync.spreadsheetId.trim();
+  const scriptUrl = appState.sync.appsScriptUrl.trim();
+  if (!scriptUrl && !urlSheetId) return;
+
+  try {
+    if (scriptUrl) {
+      const res = await pullFromGoogleSheets(scriptUrl, sheetId, appState);
+      actions.pullDatabase(
+        {
+          categories: res.categories,
+          topics: res.topics,
+          schedule: res.schedule,
+          workload: res.workload,
+          profile: res.profile,
+        },
+        new Date().toLocaleString('th-TH')
+      );
+      return;
+    }
+    if (sheetId) {
+      const res = await pullFromPublicGoogleSheetGviz(sheetId, appState);
+      actions.pullDatabase(
+        {
+          categories: res.categories,
+          topics: res.topics,
+          schedule: res.schedule,
+          workload: res.workload,
+          profile: res.profile,
+        },
+        new Date().toLocaleString('th-TH')
+      );
+    }
+  } catch {
+    // Keep cached/seed data silently if Sheet is private or offline
+  }
+}
+
 function bootstrap(): void {
   bindGlobalDelegation();
   renderAll();
   void fetchAuthStatus().catch(() => {
     // Ignore offline status check failure
   });
+  void autoSyncFromGoogleSheetsOnBoot();
 }
 
 if (document.readyState === 'loading') {

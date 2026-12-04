@@ -129,7 +129,7 @@ export function mountProfileView(
 
         <div class="grid gap-6 lg:grid-cols-3">
           <div class="rounded-xl border border-zinc-200 bg-white p-6 text-center">
-            <img src="${escapeHtml(safeUrl(profile.avatarUrl))}" alt="${escapeHtml(profile.fullName)}" referrerpolicy="no-referrer" class="mx-auto h-44 w-44 rounded-xl border border-zinc-200 object-cover" />
+            <img src="${escapeHtml(safeUrl(profile.avatarUrl))}" alt="${escapeHtml(profile.fullName)}" referrerpolicy="no-referrer" class="mx-auto h-44 w-44 rounded-xl border border-zinc-200 object-cover object-top" />
             ${
               !readOnly
                 ? `<label class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-300 px-3.5 py-2 text-xs font-semibold text-black hover:border-[#742B90] hover:text-[#742B90]">
@@ -440,10 +440,10 @@ export function mountProfileView(
                 }
               </div>
               <div class="grid gap-3 sm:grid-cols-6">
-                <input id="sub-code" type="text" value="${escapeHtml(editingSubjectItem?.code ?? '')}" placeholder="รหัสวิชา (เช่น ว31103)" class="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black" required />
+                <input id="sub-code" type="text" value="${escapeHtml(editingSubjectItem?.code ?? '')}" placeholder="รหัสวิชา (เช่น ส22107)" class="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black" required />
                 <input id="sub-name" type="text" value="${escapeHtml(editingSubjectItem?.name ?? '')}" placeholder="ชื่อรายวิชา" class="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black sm:col-span-2" required />
-                <input id="sub-grade" type="text" value="${escapeHtml(editingSubjectItem?.gradeLevel ?? '')}" placeholder="ระดับชั้น (เช่น ม.4/1–4/6)" class="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black" />
-                <input id="sub-semester" type="text" value="${escapeHtml(editingSubjectItem?.semester ?? 'ภาคเรียนที่ 1–2 / 2568')}" placeholder="ภาคเรียน" class="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black" />
+                <input id="sub-grade" type="text" value="${escapeHtml(editingSubjectItem?.gradeLevel ?? '')}" placeholder="ระดับชั้น (เช่น ม.2/1–2/12)" class="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black" />
+                <input id="sub-semester" type="text" value="${escapeHtml(editingSubjectItem?.semester ?? 'ภาคเรียนที่ 2 / 2569')}" placeholder="ภาคเรียน" class="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-black" />
                 <div class="flex gap-2">
                   <input id="sub-credits" type="number" step="0.5" min="0.5" value="${escapeHtml(editingSubjectItem?.credits ?? 1.0)}" aria-label="หน่วยกิต" class="w-16 rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm text-black tabular-nums" />
                   <input id="sub-hours" type="number" min="1" value="${escapeHtml(editingSubjectItem?.hoursPerWeek ?? 2)}" aria-label="ชั่วโมงต่อสัปดาห์" class="w-16 rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm text-black tabular-nums" />
@@ -480,10 +480,10 @@ export function mountProfileView(
                     ...sub,
                     code,
                     name,
-                    gradeLevel: grade || 'ม.4',
+                    gradeLevel: grade || 'ม.2',
                     credits,
                     hoursPerWeek: hours,
-                    semester: semester || 'ภาคเรียนที่ 1–2 / 2568',
+                    semester: semester || 'ภาคเรียนที่ 2 / 2569',
                   }
                 : sub
             ),
@@ -493,10 +493,10 @@ export function mountProfileView(
             id: `sub-${Date.now()}`,
             code,
             name,
-            gradeLevel: grade || 'ม.4',
+            gradeLevel: grade || 'ม.2',
             credits,
             hoursPerWeek: hours,
-            semester: semester || 'ภาคเรียนที่ 1–2 / 2568',
+            semester: semester || 'ภาคเรียนที่ 2 / 2569',
           };
           actions.updateProfile({
             ...profile,

@@ -9,7 +9,6 @@ export interface KmCategory {
 
 export type NavSection =
   | 'home'
-  | 'home-dashboard'
   | 'home-schedule'
   | 'home-workload'
   | 'profile-personal'
@@ -17,7 +16,8 @@ export type NavSection =
   | 'profile-subjects'
   | 'topic-view'
   | 'database-xlsx'
-  | 'workspace-sync';
+  | 'workspace-sync'
+  | 'google-sites';
 
 export interface AnnouncementItem {
   id: string;

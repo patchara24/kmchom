@@ -216,3 +216,32 @@ export function iconSvg(
   const style = styleAttr ? ` style="${styleAttr}"` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${className}"${style}>${ICON_PATHS[name]}</svg>`;
 }
+
+export function getCategoryIcon(domainId: string, index = 0): IconName {
+  if (domainId === 'domain1' || index === 0) return 'learning-mgmt';
+  if (domainId === 'domain2' || index === 1) return 'student-dev';
+  if (domainId === 'domain3' || index === 2) return 'teacher-prof-dev';
+  if (domainId === 'domain4' || index === 3) return 'student-support-sys';
+  return 'file-check-2';
+}
+
+export function getTopicIcon(topicId: string, menuTitle: string): IconName {
+  const title = menuTitle.trim();
+  if (topicId === 'd1-lesson-plan' || title === 'แผนการสอน') return 'lesson-plan';
+  if (topicId === 'd1-supervision' || title === 'นิเทศการสอน') return 'supervision';
+  if (topicId === 'd1-research' || title === 'วิจัยในชั้นเรียน') return 'classroom-research';
+  if (topicId === 'd1-media' || title === 'สื่อการสอน') return 'teaching-media';
+  if (topicId === 'd2-student-works' || title === 'ผลงานนักเรียน') return 'student-works';
+  if (topicId === 'd2-character' || title === 'คุณลักษณะอันพึงประสงค์') return 'desirable-traits';
+  if (topicId === 'd2-competency' || title === 'กิจกรรมเสริมสร้างสมรรถนะผู้เรียน') return 'student-competency';
+  if (topicId === 'd3-pa' || title === 'PA') return 'menu-pa';
+  if (topicId === 'd3-plc' || title === 'PLC') return 'menu-plc';
+  if (topicId === 'd3-tsar' || topicId === 'd2-tsar' || title === 'T-SAR') return 'menu-tsar';
+  if (topicId === 'd4-curriculum' || title === 'รายงานการใช้หลักสูตร' || title === 'รายงานผลการใช้หลักสูตร') {
+    return 'curriculum-report';
+  }
+  if (topicId === 'd4-care' || title === 'ดูแลช่วยเหลือนักเรียน' || title === 'ระบบดูแลช่วยเหลือนักเรียน') {
+    return 'student-care';
+  }
+  return 'file-text';
+}

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { INITIAL_KM_STATE } from '../data/seedData';
 import {
   buildXlsxSheetData,
@@ -16,6 +17,7 @@ import {
   validateAppsScriptUrl,
   validateKmTopic,
 } from './kmLogic';
+import { generatePureHtmlGoogleSitesPage } from './pureHtmlExport';
 
 test('computeDashboardMetrics calculates 12 menus across 4 domains accurately and scales with dynamic categories', () => {
   const metrics = computeDashboardMetrics(INITIAL_KM_STATE);
@@ -210,7 +212,7 @@ test('normalizeCanvaUrls validates and converts Canva design URLs to view and em
   assert.equal(siteLink.viewUrl, 'https://patchara-km.my.canva.site/portfolio');
 });
 
-test('validateAppsScriptUrl enforces https script.google.com macros endpoints and generateAppsScriptCode embeds spreadsheet ID', () => {
+test('validateAppsScriptUrl enforces https script.google.com macros endpoints and generateAppsScriptCode embeds Google Sites & password support', () => {
   assert.equal(validateAppsScriptUrl('').valid, false);
   assert.equal(validateAppsScriptUrl('http://script.google.com/macros/s/abc/exec').valid, false);
   assert.equal(validateAppsScriptUrl('https://evil.example.com/macros/s/abc/exec').valid, false);
@@ -226,4 +228,30 @@ test('validateAppsScriptUrl enforces https script.google.com macros endpoints an
   assert.ok(code.includes('pullDatabase'));
   assert.ok(code.includes('uploadDriveFile'));
   assert.ok(code.includes('createKmDoc'));
+  assert.ok(code.includes('verifyPassword'));
+  assert.ok(code.includes('setupScriptPassword'));
+  assert.ok(code.includes('changeScriptPassword'));
+  assert.ok(code.includes('XFrameOptionsMode.ALLOWALL'));
+  assert.ok(code.includes('getKmDatabaseFromSheets'));
+  assert.ok(code.includes('saveKmDatabaseToSheets'));
 });
+
+test('generatePureHtmlGoogleSitesPage generates valid standalone HTML5 with Google Sheets live sync and syntactically valid JS', () => {
+  const html = generatePureHtmlGoogleSitesPage(INITIAL_KM_STATE, {
+    spreadsheetId: '1EwXiDGvnreoiY2iqnNJMNoKOO6fPT6OQFgHp3haDnWU',
+    assetBaseUrl: '',
+  });
+  assert.ok(html.startsWith('<!DOCTYPE html>'));
+  assert.ok(html.includes('id="km-seed-json"'));
+  assert.ok(html.includes('/gviz/tq?tqx=out:json&headers=1&sheet='));
+  assert.ok(html.includes('google.script.run'));
+  assert.ok(html.includes('1EwXiDGvnreoiY2iqnNJMNoKOO6fPT6OQFgHp3haDnWU'));
+  assert.equal(html.includes('/api/'), false);
+
+  const scriptMatches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.ok(scriptMatches.length >= 2);
+  for (const match of scriptMatches) {
+    new vm.Script(match[1]);
+  }
+});
+

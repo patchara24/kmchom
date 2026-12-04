@@ -846,24 +846,192 @@ export function generateAppsScriptCode(
     /[^a-zA-Z0-9_-]/g,
     ''
   );
-  return `// Google Apps Script (Code.gs) สำหรับระบบ KM ครู คศ.3 โรงเรียนนครสวรรค์
-// วิธีติดตั้ง: เปิด Google Sheets -> ส่วนขยาย (Extensions) -> Apps Script -> วางโค้ดนี้ -> Deploy -> New deployment -> Web app (Execute as: Me, Who has access: Anyone)
+  return `// Google Apps Script (Code.gs) สำหรับระบบ KM ครู คศ.3 โรงเรียนนครสวรรค์ (Google Sheets + Google Sites)
+// วิธีติดตั้ง:
+// 1) เปิด Google Sheets -> ส่วนขยาย (Extensions) -> Apps Script -> วางโค้ดนี้ใน Code.gs
+// 2) (สำหรับฝังใน Google Sites แบบเต็มระบบ) กด + เพิ่มไฟล์ HTML ชื่อ "Index" แล้ววางโค้ด Index.html ที่ดาวน์โหลด/คัดลอกจากระบบ
+// 3) กด ทำให้ใช้งานได้ (Deploy) -> Web app -> Execute as: Me -> Who has access: Anyone
+// 4) นำ Web App URL (/exec) ไปวางในหน้า "ตั้งค่า Apps Script" หรือนำไปฝังใน Google Sites -> แทรก -> ฝัง -> ตาม URL
 
 const DEFAULT_SPREADSHEET_ID = '${safeId}';
 const SHEET_NAMES = ['Categories', 'Menus', 'Menu_Content', 'Evidence_Items', 'Schedule', 'Profile_Workload'];
+const PROP_PLAIN_KEY = 'KM_WRITE_PASSWORD';
+const PROP_HASH_KEY = 'KM_WRITE_PASSWORD_HASH';
 
-function jsonResponse(obj) {
+function jsonResponse(obj, callbackName) {
+  const json = JSON.stringify(obj);
+  if (callbackName && /^[a-zA-Z_$][a-zA-Z0-9_$.]*$/.test(callbackName)) {
+    return ContentService
+      .createTextOutput(callbackName + '(' + json + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
   return ContentService
-    .createTextOutput(JSON.stringify(obj))
+    .createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function doGet() {
-  return jsonResponse({
-    ok: true,
-    service: 'NSSC-KM-Apps-Script',
-    spreadsheetId: DEFAULT_SPREADSHEET_ID,
+function sha256Hex_(value) {
+  const raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(value || ''), Utilities.Charset.UTF_8);
+  return raw.map(function (b) {
+    const v = b < 0 ? b + 256 : b;
+    return ('0' + v.toString(16)).slice(-2);
+  }).join('');
+}
+
+function isWritePasswordConfigured_() {
+  const props = PropertiesService.getScriptProperties();
+  return Boolean((props.getProperty(PROP_PLAIN_KEY) || '').trim() || (props.getProperty(PROP_HASH_KEY) || '').trim());
+}
+
+function verifyWritePassword_(candidate) {
+  const props = PropertiesService.getScriptProperties();
+  const plain = (props.getProperty(PROP_PLAIN_KEY) || '').trim();
+  const hash = (props.getProperty(PROP_HASH_KEY) || '').trim();
+  const input = String(candidate || '').trim();
+  if (!plain && !hash) {
+    return { ok: true, configured: false };
+  }
+  if (!input) {
+    return { ok: false, error: 'กรุณาระบุรหัสผ่าน Google Sheets (KM_WRITE_PASSWORD)' };
+  }
+  if (hash && sha256Hex_(input) === hash) {
+    return { ok: true, configured: true };
+  }
+  if (plain && input === plain) {
+    return { ok: true, configured: true };
+  }
+  return { ok: false, error: 'รหัสผ่าน Google Sheets (Code.gs) ไม่ถูกต้อง' };
+}
+
+function readAllTablesFromSheet_(spreadsheetId) {
+  const ss = SpreadsheetApp.openById((spreadsheetId || DEFAULT_SPREADSHEET_ID).trim());
+  const tables = {};
+  const readTabs = [];
+
+  SHEET_NAMES.forEach(function (name) {
+    const sheet = ss.getSheetByName(name);
+    if (!sheet) return;
+    const values = sheet.getDataRange().getDisplayValues();
+    if (values && values.length > 0) {
+      tables[name] = values;
+      readTabs.push(name);
+    }
   });
+
+  if (readTabs.length === 0) {
+    const firstSheet = ss.getSheets()[0];
+    const firstValues = firstSheet ? firstSheet.getDataRange().getDisplayValues() : [];
+    return {
+      ok: true,
+      spreadsheetId: ss.getId(),
+      spreadsheetTitle: ss.getName(),
+      legacyRows: firstValues,
+      sheetTitle: firstSheet ? firstSheet.getName() : '',
+    };
+  }
+
+  return {
+    ok: true,
+    spreadsheetId: ss.getId(),
+    spreadsheetTitle: ss.getName(),
+    tables: tables,
+    sheetTitle: readTabs.join(', '),
+  };
+}
+
+function writeAllTablesToSheet_(spreadsheetId, tables) {
+  const ss = SpreadsheetApp.openById((spreadsheetId || DEFAULT_SPREADSHEET_ID).trim());
+  let updatedRows = 0;
+
+  SHEET_NAMES.forEach(function (name) {
+    const rows = tables[name];
+    if (!Array.isArray(rows)) return;
+    let sheet = ss.getSheetByName(name);
+    if (!sheet) {
+      sheet = ss.insertSheet(name);
+    }
+    sheet.clearContents();
+    if (rows.length > 0 && Array.isArray(rows[0]) && rows[0].length > 0) {
+      const width = rows[0].length;
+      const normalized = rows.map(function (r) {
+        const out = [];
+        for (var i = 0; i < width; i++) {
+          out.push(r[i] !== undefined && r[i] !== null ? String(r[i]) : '');
+        }
+        return out;
+      });
+      sheet.getRange(1, 1, normalized.length, width).setValues(normalized);
+      updatedRows += normalized.length;
+    }
+  });
+
+  return {
+    ok: true,
+    updatedRows: updatedRows,
+    sheetTitle: SHEET_NAMES.join(', '),
+  };
+}
+
+// สำหรับเรียกใช้จาก Index.html ผ่าน google.script.run เมื่อฝังใน Google Sites
+function getKmDatabaseFromSheets(spreadsheetId) {
+  return readAllTablesFromSheet_(spreadsheetId || DEFAULT_SPREADSHEET_ID);
+}
+
+function saveKmDatabaseToSheets(tables, password, spreadsheetId) {
+  const auth = verifyWritePassword_(password);
+  if (!auth.ok) {
+    return { ok: false, error: auth.error };
+  }
+  return writeAllTablesToSheet_(spreadsheetId || DEFAULT_SPREADSHEET_ID, tables || {});
+}
+
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+  const mode = String(params.mode || '').trim();
+  const action = String(params.action || '').trim();
+  const callback = String(params.callback || '').trim();
+  const spreadsheetId = String(params.spreadsheetId || DEFAULT_SPREADSHEET_ID).trim();
+
+  if (mode === 'json' || action === 'pullDatabase') {
+    try {
+      return jsonResponse(readAllTablesFromSheet_(spreadsheetId), callback);
+    } catch (err) {
+      return jsonResponse({ ok: false, error: err && err.message ? err.message : String(err) }, callback);
+    }
+  }
+
+  if (mode === 'ping' || action === 'ping') {
+    try {
+      const ss = SpreadsheetApp.openById(spreadsheetId);
+      return jsonResponse({
+        ok: true,
+        service: 'NSSC-KM-Apps-Script',
+        spreadsheetId: ss.getId(),
+        spreadsheetTitle: ss.getName(),
+        spreadsheetUrl: ss.getUrl(),
+        sheetNames: ss.getSheets().map(function (s) { return s.getName(); }),
+        passwordConfigured: isWritePasswordConfigured_(),
+      }, callback);
+    } catch (err) {
+      return jsonResponse({ ok: false, error: err && err.message ? err.message : String(err) }, callback);
+    }
+  }
+
+  // ค่าเริ่มต้น: ให้บริการหน้าเว็บ HTML (Index.html) พร้อมอนุญาตฝังบน Google Sites (ALLOWALL)
+  try {
+    return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('KM ครู คศ.3 โรงเรียนนครสวรรค์')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  } catch (htmlErr) {
+    return jsonResponse({
+      ok: true,
+      service: 'NSSC-KM-Apps-Script',
+      spreadsheetId: DEFAULT_SPREADSHEET_ID,
+      passwordConfigured: isWritePasswordConfigured_(),
+      hint: 'สร้างไฟล์ HTML ชื่อ Index ใน Apps Script เพื่อแสดงหน้าเว็บใน Google Sites หรือเรียก ?mode=json เพื่อดึงข้อมูล 6 ชีต',
+    }, callback);
+  }
 }
 
 function doPost(e) {
@@ -881,73 +1049,54 @@ function doPost(e) {
         spreadsheetTitle: ss.getName(),
         spreadsheetUrl: ss.getUrl(),
         sheetNames: ss.getSheets().map(function (s) { return s.getName(); }),
+        passwordConfigured: isWritePasswordConfigured_(),
       });
     }
 
-    if (action === 'pushDatabase') {
-      const ss = SpreadsheetApp.openById(spreadsheetId);
-      const tables = payload.tables || {};
-      let updatedRows = 0;
+    if (action === 'verifyPassword') {
+      const auth = verifyWritePassword_(payload.password);
+      if (!auth.ok) {
+        return jsonResponse({ ok: false, error: auth.error });
+      }
+      return jsonResponse({ ok: true, verified: true, passwordConfigured: auth.configured });
+    }
 
-      SHEET_NAMES.forEach(function (name) {
-        const rows = tables[name];
-        if (!Array.isArray(rows)) return;
-        let sheet = ss.getSheetByName(name);
-        if (!sheet) {
-          sheet = ss.insertSheet(name);
-        }
-        sheet.clearContents();
-        if (rows.length > 0 && Array.isArray(rows[0]) && rows[0].length > 0) {
-          const width = rows[0].length;
-          const normalized = rows.map(function (r) {
-            const out = [];
-            for (var i = 0; i < width; i++) {
-              out.push(r[i] !== undefined && r[i] !== null ? String(r[i]) : '');
-            }
-            return out;
-          });
-          sheet.getRange(1, 1, normalized.length, width).setValues(normalized);
-          updatedRows += normalized.length;
-        }
-      });
+    if (action === 'setupScriptPassword') {
+      if (isWritePasswordConfigured_()) {
+        return jsonResponse({ ok: false, error: 'มีการตั้งรหัสผ่าน KM_WRITE_PASSWORD ไว้แล้ว' });
+      }
+      const newPw = String(payload.newPassword || '').trim();
+      if (newPw.length < 6) {
+        return jsonResponse({ ok: false, error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' });
+      }
+      PropertiesService.getScriptProperties().setProperty(PROP_HASH_KEY, sha256Hex_(newPw));
+      return jsonResponse({ ok: true, passwordConfigured: true });
+    }
 
-      return jsonResponse({
-        ok: true,
-        updatedRows: updatedRows,
-        sheetTitle: SHEET_NAMES.join(', '),
-      });
+    if (action === 'changeScriptPassword') {
+      const auth = verifyWritePassword_(payload.oldPassword);
+      if (!auth.ok) {
+        return jsonResponse({ ok: false, error: auth.error });
+      }
+      const newPw = String(payload.newPassword || '').trim();
+      if (newPw.length < 6) {
+        return jsonResponse({ ok: false, error: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' });
+      }
+      const props = PropertiesService.getScriptProperties();
+      props.deleteProperty(PROP_PLAIN_KEY);
+      props.setProperty(PROP_HASH_KEY, sha256Hex_(newPw));
+      return jsonResponse({ ok: true, passwordConfigured: true });
     }
 
     if (action === 'pullDatabase') {
-      const ss = SpreadsheetApp.openById(spreadsheetId);
-      const tables = {};
-      const readTabs = [];
+      return jsonResponse(readAllTablesFromSheet_(spreadsheetId));
+    }
 
-      SHEET_NAMES.forEach(function (name) {
-        const sheet = ss.getSheetByName(name);
-        if (!sheet) return;
-        const values = sheet.getDataRange().getDisplayValues();
-        if (values && values.length > 0) {
-          tables[name] = values;
-          readTabs.push(name);
-        }
-      });
-
-      if (readTabs.length === 0) {
-        const firstSheet = ss.getSheets()[0];
-        const firstValues = firstSheet ? firstSheet.getDataRange().getDisplayValues() : [];
-        return jsonResponse({
-          ok: true,
-          legacyRows: firstValues,
-          sheetTitle: firstSheet ? firstSheet.getName() : '',
-        });
-      }
-
-      return jsonResponse({
-        ok: true,
-        tables: tables,
-        sheetTitle: readTabs.join(', '),
-      });
+    // คำสั่งเขียนข้อมูลทั้งหมดต้องผ่านการยืนยันรหัสผ่าน (ถ้าตั้งค่าไว้)
+    if (action === 'pushDatabase') {
+      const auth = verifyWritePassword_(payload.password);
+      if (!auth.ok) return jsonResponse({ ok: false, error: auth.error });
+      return jsonResponse(writeAllTablesToSheet_(spreadsheetId, payload.tables || {}));
     }
 
     if (action === 'listDriveFiles') {
@@ -983,6 +1132,9 @@ function doPost(e) {
     }
 
     if (action === 'uploadDriveFile') {
+      const auth = verifyWritePassword_(payload.password);
+      if (!auth.ok) return jsonResponse({ ok: false, error: auth.error });
+
       const bytes = Utilities.base64Decode(payload.base64Data || '');
       const blob = Utilities.newBlob(
         bytes,
@@ -1018,6 +1170,9 @@ function doPost(e) {
     }
 
     if (action === 'deleteDriveFile') {
+      const auth = verifyWritePassword_(payload.password);
+      if (!auth.ok) return jsonResponse({ ok: false, error: auth.error });
+
       const fileId = (payload.fileId || '').trim();
       if (!fileId) {
         return jsonResponse({ ok: false, error: 'ไม่พบรหัสไฟล์ที่ต้องการลบ' });
@@ -1027,6 +1182,9 @@ function doPost(e) {
     }
 
     if (action === 'createKmDoc') {
+      const auth = verifyWritePassword_(payload.password);
+      if (!auth.ok) return jsonResponse({ ok: false, error: auth.error });
+
       const doc = DocumentApp.create(payload.title || 'KM_Report');
       const body = doc.getBody();
       if (payload.bodyText) {
